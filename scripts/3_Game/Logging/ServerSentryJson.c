@@ -8,6 +8,33 @@
 */
 class ServerSentryJson
 {
+    /** \brief Writes unknown pre-hit health as JSON null while keeping measured health numeric. */
+    static bool MakeEventData(ServerSentryEvent ev, out string json, out string error)
+    {
+        if (!JsonFileLoader<ServerSentryEvent>.MakeData(ev, json, error, false) || json == "")
+            return false;
+
+        if (!ev.combat || ev.combat.targetHealthBefore != ServerSentryCombat.UNKNOWN_TARGET_HEALTH_BEFORE)
+            return true;
+
+        // The native serializer has no nullable float. Replace only this generated
+        // property, regardless of how the serializer formats the numeric marker.
+        string property = "\"targetHealthBefore\"";
+        int start = json.IndexOf(property);
+        if (start >= 0)
+        {
+            int end = json.IndexOfFrom(start, ",");
+            int objectEnd = json.IndexOfFrom(start, "}");
+            if (end < 0 || (objectEnd >= 0 && objectEnd < end))
+                end = objectEnd;
+
+            if (end > start)
+                json.Replace(json.Substring(start, end - start), property + ":null");
+        }
+
+        return true;
+    }
+
     /**
     	\brief Processes the empty object operation.
     	\return \p The resulting string value.

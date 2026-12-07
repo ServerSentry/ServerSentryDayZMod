@@ -69,17 +69,8 @@ class ServerSentryCombatFactory
         ctx.bloodDamage = ResolveDamage(damageResult, ctx.hitZone, "Blood");
         ctx.shockDamage = ResolveDamage(damageResult, ctx.hitZone, "Shock");
 
-        // EEHitBy is already a post-damage callback. Capture the final state first.
+        ctx.targetHealthBefore = request.targetHealthBefore;
         ApplyPostHitState(request, ctx);
-
-        // TotalDamageResult contains the resolved hit damage, so pre-hit health can
-        // be reconstructed and clamped to the entity's maximum health.
-        ctx.targetHealthBefore = ctx.targetHealthAfter + ctx.healthDamage;
-        float maxHealth = victim.GetMaxHealth("", "Health");
-        if (maxHealth > 0 && ctx.targetHealthBefore > maxHealth)
-        {
-            ctx.targetHealthBefore = maxHealth;
-        }
 
         ctx.isLethal = IsLethalHit(ctx);
         ctx.isHeadshot = IsHeadshotZone(ctx.hitZone);
@@ -225,7 +216,14 @@ class ServerSentryCombatFactory
         }
 
         bool targetDeadAfter = !ctx.targetAliveAfter || ctx.targetHealthAfter <= 0;
-        return targetDeadAfter && ctx.targetHealthBefore > 0;
+        if (!targetDeadAfter)
+            return false;
+
+        if (ctx.targetHealthBefore != ServerSentryCombat.UNKNOWN_TARGET_HEALTH_BEFORE)
+            return ctx.targetHealthBefore > 0;
+
+        // Preserve kill classification when a damage source bypasses the pre-hit callback.
+        return ctx.targetHealthAfter + ctx.healthDamage > 0;
     }
 
     /**

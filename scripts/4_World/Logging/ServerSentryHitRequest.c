@@ -62,6 +62,8 @@ class ServerSentryHitRequest
         \brief Indicates whether post-hit state was captured after super.EEHitBy.
     */
     bool hasPostHitState;
+    /** \brief Measured global health immediately before native damage, if available. */
+    float targetHealthBefore;
     /**
         \brief Indicates whether the target is alive after the hit was applied.
     */
@@ -106,8 +108,10 @@ class ServerSentryHitRequest
         \param hitComponent \p hit component index.
         \param hitDamageZone \p engine damage-zone name.
         \param hitAmmoType \p ammunition or damage class name.
+        \param modelPos \p engine hit position in model space.
+        \param speedCoef \p engine speed coefficient.
     */
-    void ServerSentryHitRequest(EntityAI hitVictim, ServerSentryCombatState combatState, TotalDamageResult result, int hitDamageType, EntityAI hitSource, int hitComponent, string hitDamageZone, string hitAmmoType)
+    void ServerSentryHitRequest(EntityAI hitVictim, ServerSentryCombatState combatState, TotalDamageResult result, int hitDamageType, EntityAI hitSource, int hitComponent, string hitDamageZone, string hitAmmoType, vector modelPos, float speedCoef)
     {
         victim = hitVictim;
         state = combatState;
@@ -117,6 +121,7 @@ class ServerSentryHitRequest
         component = hitComponent;
         damageZone = hitDamageZone;
         ammoType = hitAmmoType;
+        targetHealthBefore = state.ConsumePreHitHealth(victim, damageType, source, component, damageZone, ammoType, modelPos, speedCoef);
         hasPostHitState = false;
         targetAliveAfter = true;
         targetHealthAfter = 0;

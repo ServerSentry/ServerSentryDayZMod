@@ -66,7 +66,7 @@ class ServerSentryJsonLineWriter
         string json;
         string error;
 
-        if (!JsonFileLoader<ServerSentryEvent>.MakeData(ev, json, error, false) || json == "")
+        if (!ServerSentryJson.MakeEventData(ev, json, error))
         {
             Print("[ServerSentry] Failed to serialize event - " + error);
             return false;

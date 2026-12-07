@@ -21,6 +21,55 @@ class ServerSentryCombatState
     */
     protected bool m_KillLogged;
 
+    protected bool m_HasPreHitHealth;
+    protected float m_PreHitHealth;
+    protected int m_PreHitSimulationTime;
+    protected int m_PreHitDamageType;
+    protected EntityAI m_PreHitSource;
+    protected int m_PreHitComponent;
+    protected string m_PreHitZone;
+    protected string m_PreHitAmmo;
+    protected vector m_PreHitPosition;
+    protected float m_PreHitSpeedCoef;
+
+    /** \brief Saves a single pending measurement without keeping the engine's damage result alive. */
+    void RecordPreHitHealth(EntityAI victim, int damageType, EntityAI source, int component, string damageZone, string ammo, vector modelPos, float speedCoef)
+    {
+        m_PreHitHealth = victim.GetHealth("", "Health");
+        m_PreHitSimulationTime = victim.GetSimulationTimeStamp();
+        m_PreHitDamageType = damageType;
+        m_PreHitSource = source;
+        m_PreHitComponent = component;
+        m_PreHitZone = damageZone;
+        m_PreHitAmmo = ammo;
+        m_PreHitPosition = modelPos;
+        m_PreHitSpeedCoef = speedCoef;
+        m_HasPreHitHealth = true;
+    }
+
+    /** \brief Consumes the pending measurement only for a matching hit in the same simulation step. */
+    float ConsumePreHitHealth(EntityAI victim, int damageType, EntityAI source, int component, string damageZone, string ammo, vector modelPos, float speedCoef)
+    {
+        if (!m_HasPreHitHealth)
+            return ServerSentryCombat.UNKNOWN_TARGET_HEALTH_BEFORE;
+
+        bool sameStep = victim.GetSimulationTimeStamp() == m_PreHitSimulationTime;
+        bool sameSource = damageType == m_PreHitDamageType && source == m_PreHitSource && ammo == m_PreHitAmmo;
+        bool sameImpact = component == m_PreHitComponent && damageZone == m_PreHitZone && modelPos == m_PreHitPosition && speedCoef == m_PreHitSpeedCoef;
+        ClearPreHitHealth();
+        if (sameStep && sameSource && sameImpact)
+            return m_PreHitHealth;
+
+        return ServerSentryCombat.UNKNOWN_TARGET_HEALTH_BEFORE;
+    }
+
+    /** \brief Discards a blocked or already consumed measurement. */
+    void ClearPreHitHealth()
+    {
+        m_HasPreHitHealth = false;
+        m_PreHitSource = null;
+    }
+
     /**
         \brief Initializes a new ServerSentryCombatState instance.
     */

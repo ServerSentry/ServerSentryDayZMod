@@ -8,6 +8,9 @@
 */
 class ServerSentryCombat
 {
+    /** \brief Internal marker for combat hits without a pre-hit measurement. */
+    static const float UNKNOWN_TARGET_HEALTH_BEFORE = -1;
+
     /** \brief Explosive provenance shared by hit and kill events, null for other damage. */
     ref ServerSentryExplosiveAttribution explosive;
     /**
